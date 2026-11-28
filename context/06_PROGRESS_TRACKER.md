@@ -25,10 +25,29 @@
   (expires 2026-11-30 ~07:55 UTC). Full Gradle build on a normal
   machine: JDK 17 + SDK 34 + Gradle 8.14.3, `gradle assembleDebug`.
 - Remaining honest gaps: Tier 1 hybrid on-device (Nano) routing not
-  wired — intents route via Tier 2; Firebase project/App Check still a
-  user-stated assumption; google-services.json not in repo (gitignored,
-  plugin applies only when the file is present); no on-device test yet;
-  MainActivity (Compose) is the one source not compile-verified here.
+  wired — intents route via Tier 2; no on-device end-to-end test yet
+  (Firebase round-trip unverified on hardware); MainActivity (Compose)
+  is the one source not compile-verified here.
+- FIREBASE CONNECTED 2026-11-28: user created the project
+  (orchestraos-dc9ef) and uploaded google-services.json (package match
+  verified). It is installed at app/google-services.json (gitignored).
+  The manual pipeline now builds in REAL mode: full BoM 35.2.0
+  dependency tree resolved from Google Maven (tools/resolve_deps.py,
+  98 artifacts; ktor -jvm variants + okhttp 4.12.0 fetched additionally —
+  multiplatform POMs hide them), class-level dedupe, multidex.
+  firebase-ai is 18.2.0 — its real API differs from the earlier stubs
+  (GenerativeModel lives in com.google.firebase.ai, GenerativeBackend
+  in .type); VertexAIRouter imports corrected and the app now compiles
+  against the REAL SDK. FirebaseApp is initialized manually by
+  core/FirebaseBootstrap.kt from a generated FirebaseConfig.kt, with
+  the App Check DEBUG provider installed. Test APK v0.2.0-firebase-test
+  (5.7 MB, classes.dex + classes2.dex, all Firebase classes verified
+  present, no d8 missing-class warnings):
+  https://muse.ai/files/1343605095512769/4894260260858325/kljbtqqbqs9h8zqg70jpdh9k/OrchestraOS-test.apk
+  (expires 2026-11-30 ~12:31 UTC). USER STEP for App Check: the debug
+  token printed in logcat (tag DebugAppCheckProvider) must be added in
+  Firebase console > App Check > Apps > debug tokens, and AI Logic must
+  be enabled in the console, or routing fails closed by design.
 
 ## Component status
 | Unit | Component | File | Status |

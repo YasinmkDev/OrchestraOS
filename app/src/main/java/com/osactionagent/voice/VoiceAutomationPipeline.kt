@@ -6,8 +6,10 @@ import com.osactionagent.core.OSActionAgentService
 import com.osactionagent.router.VertexAIRouter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -37,6 +39,10 @@ class VoiceAutomationPipeline(
     val partialResults: SharedFlow<String> = voiceInput.partialResults
     val voiceErrors: SharedFlow<String> = voiceInput.errors
 
+    private val _lastOutcome = MutableStateFlow("No command yet.")
+    /** Human-readable result of the most recent intent, for the UI. */
+    val lastOutcome: StateFlow<String> = _lastOutcome.asStateFlow()
+
     init {
         collectJob = scope.launch {
             voiceInput.finalTranscripts.collect { transcript ->
@@ -59,25 +65,36 @@ class VoiceAutomationPipeline(
         if (maskedLayout.isBlank()) {
             service.refreshPerception()
             Log.e(TAG, "[REASONING] No layout captured yet; intent cannot be routed")
+            _lastOutcome.value = "No screen captured yet — open the app you want to control first."
             return false
         }
         val modelAction = try {
             cloudRouter.processAutomatedIntent(maskedLayout, userCommand)
         } catch (e: SecurityException) {
             Log.e(TAG, "[REASONING] Aborted by App Check fail-closed gate", e)
+            _lastOutcome.value = "Blocked by App Check — enable AI Logic in the Firebase " +
+                "console and register the debug token, then try again."
             return false
         } catch (e: VertexAIRouter.RouterException) {
             Log.e(TAG, "[REASONING] Router rejected the intent: ${e.message}")
+            _lastOutcome.value = "The model could not plan that: ${e.message}"
             return false
         }
         val schema = try {
             modelAction.toActionSchema()
         } catch (e: IllegalArgumentException) {
             Log.e(TAG, "[ACTION] ModelAction failed bridge validation: ${e.message}")
+            _lastOutcome.value = "The model's plan failed validation — nothing was executed."
             return false
         }
         Log.d(TAG, "[ACTION] Dispatching ${schema.executionType} target=${schema.targetId}")
-        return service.actionRouter.execute(schema)
+        val executed = service.actionRouter.execute(schema)
+        _lastOutcome.value = if (executed) {
+            "Done: ${schema.executionType} on '${userCommand.take(60)}'"
+        } else {
+            "The target element was not found on this screen — nothing was executed."
+        }
+        return executed
     }
 
     fun destroy() {
