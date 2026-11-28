@@ -118,11 +118,18 @@ class VertexAIRouter internal constructor(
     companion object {
         private const val TAG = "VertexAIRouter"
 
-        /** Production cloud model — declared and verified 2026-11-27 (file 02). */
-        const val CLOUD_MODEL_NAME = "gemini-3.5-flash"
+        /**
+         * Production cloud model on the Gemini Developer API backend —
+         * user chose the free backend over paid Agent Platform/Blaze on
+         * 2026-11-28, superseding the 2026-11-27 agentPlatform decision
+         * (file 02). gemini-3.8-flash is the current Flash model on the
+         * Developer API with no shutdown date announced; 3.5-flash is
+         * silently rerouted there, so it is not used.
+         */
+        const val CLOUD_MODEL_NAME = "gemini-3.8-flash"
 
         private fun defaultCloudModel(): GenerativeModel =
-            Firebase.ai(backend = GenerativeBackend.agentPlatform())
+            Firebase.ai(backend = GenerativeBackend.googleAI())
                 .generativeModel(
                     modelName = CLOUD_MODEL_NAME,
                     generationConfig = generationConfig {

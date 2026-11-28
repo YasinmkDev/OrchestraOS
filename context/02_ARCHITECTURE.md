@@ -134,6 +134,19 @@ Pipeline coordinator owning two files. Supersedes `VoiceCommandListener.kt`.
     Agent Platform guide, which uses this same model + backend):
     `Firebase.ai(backend = GenerativeBackend.agentPlatform())
     .generativeModel("gemini-3.5-flash")`
+  - **SUPERSEDED 2026-11-28 (user decision):** the user chose the FREE
+    Gemini Developer API over the paid Agent Platform (Blaze) backend.
+    Live configuration is now: backend
+    **`GenerativeBackend.googleAI()`**, model **`gemini-3.8-flash`**
+    (current Flash on the Developer API, no shutdown date announced;
+    gemini-3.5-flash is silently rerouted to 3.6 there and
+    gemini-2.5-flash is existing-projects-only). The agentPlatform
+    block above is retained as history only — do not build to it
+    unless the user re-approves Blaze. Also verified 2026-11-28:
+    Firebase has enforced App Check for AI Logic since 2026-11-02, so
+    the fail-closed App Check gate is now a platform requirement, not
+    just a design choice; sideloaded test builds pass via a registered
+    debug token.
   - Every cloud call is wrapped in App Check verification first
     (Play Integrity release / Debug provider debug) and **fails closed**
     on a missing/blank/failed token — see `VertexAIRouter.kt`.

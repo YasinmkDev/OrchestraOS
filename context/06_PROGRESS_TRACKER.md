@@ -44,7 +44,16 @@
   (5.7 MB, classes.dex + classes2.dex, all Firebase classes verified
   present, no d8 missing-class warnings):
   https://muse.ai/files/1343605095512769/4894260260858325/kljbtqqbqs9h8zqg70jpdh9k/OrchestraOS-test.apk
-  (expires 2026-11-30 ~12:31 UTC). USER STEP for App Check: the debug
+  (expires 2026-11-30 ~12:31 UTC). COMMAND UI GAP FOUND + FIXED
+  2026-11-28: user enabled the service and had no way to issue a
+  command — the only trigger UI was the Compose MainActivity, which is
+  NOT in the manual test build; the launcher screen had setup buttons
+  only. LauncherActivity now has a typed command box + Run button, a
+  Speak button, and live feedback (listening / heard / outcome), and
+  the pipeline exposes a lastOutcome StateFlow with plain-language
+  results (including the App Check blocked message). Rebuilt APK
+  (same version name): https://muse.ai/files/1343605095512769/3012619122429090/m7m3r9scqwqw9san39lgz20q/OrchestraOS-test.apk
+  (expires 2026-11-30 ~12:49 UTC); pushed remote cfbddb6. USER STEP for App Check: the debug
   token printed in logcat (tag DebugAppCheckProvider) must be added in
   Firebase console > App Check > Apps > debug tokens, and AI Logic must
   be enabled in the console, or routing fails closed by design.
