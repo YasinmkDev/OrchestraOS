@@ -5,28 +5,69 @@
 > VERIFIED / BLOCKED.
 
 ## Current state (2026-11-27)
-- Phase: Context foundation complete; C5 revised + specced; **first code
-  built: the action-schema parser layer (see log) — VERIFIED on JVM.**
-- Next unit: Unit 1 spec — C4 `DataPurifier.kt` (unless user reorders).
-- C5 remaining blockers: cloud model RESOLVED 2026-11-27
-  (gemini-3.5-flash / agentPlatform / firebase-ai, BoM >= 35.2.0).
-  Firebase project is ASSUMED configured per user instruction
-  2026-11-27 (Vertex AI enabled, App Check = Play Integrity / Debug
-  provider) — user-stated, not independently verified. Gradle sync
-  blocked on: Gradle wrapper + app/google-services.json.
+- Phase: **All components C1–C5 + Unit 6 config UI BUILT** (see log).
+  Code is on GitHub: YasinmkDev/OrchestraOS, branch main.
+- Verification level: JVM harnesses green (parser 25/25, router 10/10,
+  DataPurifier 10/10) and every non-Compose source compiles against
+  android.jar (API 34) + API-shaped Firebase stubs. The full Gradle/APK
+  build is BLOCKED IN THIS VM: the Gradle daemon process is terminated
+  externally seconds after every build start (tried 2 Gradle user homes,
+  daemon + no-daemon, heaps 2048m/768m; plain detached JVMs survive and
+  loopback TCP works — it is this VM's process/memory regime, not the
+  project). Build on any normal machine: JDK 17 + SDK 34 + Gradle
+  8.14.3, `gradle assembleDebug` (the wrapper jar could not be generated
+  here — same daemon failure; `gradle wrapper` on a normal machine
+  creates it).
+- Remaining honest gaps: Tier 1 hybrid on-device (Nano) routing not
+  wired — intents route via Tier 2; Firebase project/App Check still a
+  user-stated assumption; google-services.json not in repo (gitignored,
+  plugin applies only when the file is present); no on-device test yet;
+  MainActivity (Compose) is the one source not compile-verified here.
 
 ## Component status
 | Unit | Component | File | Status |
 |------|-----------|------|--------|
 | 0 | Context foundation (6 files) | `context/*.md` | VERIFIED 2026-11-27 |
-| 1 | C4 Data Integrity & PII Masking | `DataPurifier.kt` | NOT STARTED |
-| 2 | C2 View Tree Analyzer & Markdown Compiler | `UICompiler.kt` | NOT STARTED |
-| 3 | C1 Core Accessibility Engine | `OSActionAgentService.kt` | NOT STARTED |
-| 4 | C3 Structured Action Router | `ActionRouter.kt` | NOT STARTED |
-| 5 | C5 Hybrid Voice-to-Action Engine | `VoiceAutomationPipeline.kt` (+ `VoiceInputListener.kt`, `VertexAIRouter.kt`) | Parser layer JVM-VERIFIED; `VertexAIRouter.kt` (Tier 2) BUILT + stub-VERIFIED 2026-11-27; 5a + pipeline coordinator not built |
-| 6 | Pipeline wiring (Action Bridge) + Compose config UI | — | NOT STARTED |
+| 1 | C4 Data Integrity & PII Masking | `security/DataPurifier.kt` | BUILT + JVM-VERIFIED 10/10 2026-11-27 |
+| 2 | C2 View Tree Analyzer & Markdown Compiler | `parser/UICompiler.kt` | BUILT, compiles vs android.jar; device check pending |
+| 3 | C1 Core Accessibility Engine | `core/OSActionAgentService.kt` | BUILT, compiles vs android.jar; device check pending |
+| 4 | C3 Structured Action Router | `executor/ActionRouter.kt` | BUILT, compiles vs android.jar; device check pending |
+| 5 | C5 Hybrid Voice-to-Action Engine | `voice/VoiceAutomationPipeline.kt` (+ `VoiceInputListener.kt`, `VertexAIRouter.kt`) | BUILT: parser JVM-VERIFIED 25/25, router stub-VERIFIED 10/10, 5a + coordinator compile vs android.jar. Tier 1 Nano NOT wired (Tier 2 only) |
+| 6 | Pipeline wiring (Action Bridge) + Compose config UI | `MainActivity.kt` | BUILT (bridge = pipeline.handleIntent -> toActionSchema -> ActionRouter); Compose source not compile-verified in this VM |
 
 ## Log
+### 2026-11-27 — GitHub push + FULL BUILD of C1–C5 + Unit 6 (user: "commit and push... proceed with implementation and build it")
+- Repo: local git init (branch main, remote origin =
+  github.com/YasinmkDev/OrchestraOS), local commit "first commit"
+  (4eb91eb). Push done via the GitHub connector snapshot route (git CLI
+  has no auth in this VM; connector rules forbid token-in-chat): remote
+  confirmed EMPTY first (409), snapshot pushed 17 files, remote commit
+  39f07a6 verified via list_commits. Sync record saved adjacent to the
+  project dir.
+- Specs written before code (file 04): context/specs/01, 02, 03, 05a.
+- Built: C4 DataPurifier (Luhn-gated cards, SSN, sk-/ghp_/AKIA/xox,
+  Bearer, named secrets, email; 16ms budget flag) — JVM harness 10/10.
+  C2 UICompiler (spec rendering, bounds, child recycling, root kept).
+  C3 ActionRouter (150/3000ms polling, viewId find, clickable-ancestor
+  walk, gesture coordinate fallback, ACTION_SET_TEXT, scrollable search).
+  C1 OSActionAgentService (in-code config, perception coalescing,
+  compile+purify -> masked StateFlow, 16ms telemetry logs).
+  C5a VoiceInputListener (on-device recognizer API 31+ gated, partials
+  UI-only, finals onward). C5 VoiceAutomationPipeline (transcript ->
+  masked layout -> VertexAIRouter -> toActionSchema -> ActionRouter).
+  Unit 6 MainActivity Compose config UI (truthful status only) +
+  AndroidManifest + accessibility_service_config.xml + strings.
+  Gradle: Gradle 8.14.3 + Temurin JDK 17 downloaded to ~/workspace/tools
+  for the attempt, compileSdk
+  lowered 35 -> 34 to match the installed SDK, google-services plugin
+  made conditional on the json file existing, daemon heap lowered for
+  this VM (768m, in-process Kotlin compiler).
+- Gradle APK build BLOCKED in this VM (see Current state): daemon is
+  killed externally on every attempt; diagnosis evidence in the log
+  entry — loopback TCP verified working, detached JVMs survive, daemon
+  logs end mid-startup with no exception across 6+ attempts.
+- Second commit + snapshot push of the full build follows this entry.
+
 ### 2026-11-27 — Realignment APPROVED: VertexAIRouter BUILT + stub-verified; model decision CLOSED
 - Leadership validated Muse's deprecation findings and realigned the
   workspace: `firebase-ai` replaces `firebase-vertexai`, BoM >= 35.2.0,
