@@ -9,15 +9,21 @@
   Code is on GitHub: YasinmkDev/OrchestraOS, branch main.
 - Verification level: JVM harnesses green (parser 25/25, router 10/10,
   DataPurifier 10/10) and every non-Compose source compiles against
-  android.jar (API 34) + API-shaped Firebase stubs. The full Gradle/APK
-  build is BLOCKED IN THIS VM: the Gradle daemon process is terminated
-  externally seconds after every build start (tried 2 Gradle user homes,
-  daemon + no-daemon, heaps 2048m/768m; plain detached JVMs survive and
-  loopback TCP works — it is this VM's process/memory regime, not the
-  project). Build on any normal machine: JDK 17 + SDK 34 + Gradle
-  8.14.3, `gradle assembleDebug` (the wrapper jar could not be generated
-  here — same daemon failure; `gradle wrapper` on a normal machine
-  creates it).
+  android.jar (API 34) + API-shaped Firebase stubs. The Gradle build
+  remains BLOCKED IN THIS VM (daemon killed externally — see log), BUT a
+  **test APK was built 2026-11-27 via a manual raw-tools pipeline**
+  (`tools/build-test-apk.sh`: kotlinc -> d8 (build-tools 35.0.0; 34's d8
+  crashes on androidx core 1.15) -> aapt2 -> zipalign -> apksigner):
+  `~/workspace/OrchestraOS-test.apk` (2.65 MB, com.osactionagent,
+  minSdk 29/target 34, debug-signed, signature + badging + dex contents
+  verified — all 12 app classes present, accessibility service declared
+  correctly). Test-binary scope: real kotlin-stdlib/coroutines/androidx
+  core jars dexed in; the Firebase boundary is the API-shaped stubs, so
+  cloud routing is INERT in this binary; no launcher UI (Compose
+  excluded) — enable via Settings > Accessibility. Download:
+  https://muse.ai/files/1343605095512769/1027388803758017/ti7zm91wnqp30986kw6ca72r/OrchestraOS-test.apk
+  (expires 2026-11-30 ~07:55 UTC). Full Gradle build on a normal
+  machine: JDK 17 + SDK 34 + Gradle 8.14.3, `gradle assembleDebug`.
 - Remaining honest gaps: Tier 1 hybrid on-device (Nano) routing not
   wired — intents route via Tier 2; Firebase project/App Check still a
   user-stated assumption; google-services.json not in repo (gitignored,
@@ -36,6 +42,22 @@
 | 6 | Pipeline wiring (Action Bridge) + Compose config UI | `MainActivity.kt` | BUILT (bridge = pipeline.handleIntent -> toActionSchema -> ActionRouter); Compose source not compile-verified in this VM |
 
 ## Log
+### 2026-11-27 — TEST APK DELIVERED via manual pipeline (Gradle bypassed per user mandate)
+- User directed a raw-tools build: `tools/build-test-apk.sh` written and
+  run end-to-end. Real androidx core/core-ktx 1.15.0 AARs fetched from
+  dl.google.com (ContextCompat is the genuine article). Build-tools
+  35.0.0 installed after 34.0.0's d8 (R8 8.2.2-dev) NPE-crashed on the
+  androidx classes; 35's d8 (R8 8.6.2-dev) dexed cleanly (7.5 MB dex).
+- Verified: apksigner verify (Android Debug cert), aapt2 badging
+  (package/min/target/permissions), binary manifest xmltree (service +
+  BIND_ACCESSIBILITY_SERVICE + meta-data resource all correct), dexdump
+  (all 12 com.osactionagent classes present).
+- Deliverable: ~/workspace/OrchestraOS-test.apk + unaligned archive at
+  build/manual/OrchestraOS-unaligned.apk; QR at
+  ~/workspace/OrchestraOS-test-qr.png. Scope limits stated in Current
+  state above and in the script header — Firebase stubbed/inert, no
+  launcher activity in this binary.
+
 ### 2026-11-27 — GitHub push + FULL BUILD of C1–C5 + Unit 6 (user: "commit and push... proceed with implementation and build it")
 - Repo: local git init (branch main, remote origin =
   github.com/YasinmkDev/OrchestraOS), local commit "first commit"
