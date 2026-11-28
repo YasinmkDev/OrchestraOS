@@ -22,13 +22,24 @@ AJ="$TOOLS/android-sdk/platforms/android-34/android.jar"
 export JAVA_HOME="$TOOLS/jdk17"
 export PATH="$JAVA_HOME/bin:$PATH"
 KOTLINC="$TOOLS/kotlin22/kotlinc/bin/kotlinc"
-STUBS="${STUBS_DIR:-/tmp/router-test/stubs}"
-DEPS="${DEPS_DIR:-/tmp/apk-build/deps}"
+STUBS="$PROJ/tools/stubs"
 OUT="$PROJ/build/manual"
-COROUTINES="${COROUTINES_JAR:-/tmp/router-test/coroutines.jar}"
+DEPS="$OUT/deps"
+COROUTINES="$DEPS/kotlinx-coroutines-core-jvm-1.9.0.jar"
 
 rm -rf "$OUT"
-mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/res-compiled" "$OUT/deps-x"
+mkdir -p "$OUT/classes" "$OUT/dex" "$OUT/res-compiled" "$OUT/deps-x" "$DEPS"
+
+# 0) Fetch binary dependencies if missing (everything lives under the
+#    project build dir — /tmp is wiped between VM sessions).
+[ -f "$DEPS/core-1.15.0.aar" ] || curl -sL -o "$DEPS/core-1.15.0.aar" \
+  https://dl.google.com/dl/android/maven2/androidx/core/core/1.15.0/core-1.15.0.aar
+[ -f "$DEPS/core-ktx-1.15.0.aar" ] || curl -sL -o "$DEPS/core-ktx-1.15.0.aar" \
+  https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/1.15.0/core-ktx-1.15.0.aar
+[ -f "$DEPS/annotation-1.9.1.jar" ] || curl -sL -o "$DEPS/annotation-1.9.1.jar" \
+  https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.9.1/annotation-1.9.1.jar
+[ -f "$COROUTINES" ] || curl -sL -o "$COROUTINES" \
+  https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.9.0/kotlinx-coroutines-core-jvm-1.9.0.jar
 
 # 1) Extract classes.jar from the real androidx AARs.
 for aar in core core-ktx; do
@@ -46,6 +57,14 @@ src = open(sys.argv[1]).read()
 src = src.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">',
                   '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.osactionagent">')
 src = re.sub(r'<activity[^>]*android:name="\.MainActivity".*?</activity>', '', src, flags=re.S)
+launcher = '''<activity android:name=".LauncherActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    '''
+src = src.replace('</application>', launcher + '</application>')
 open(sys.argv[2], 'w').write(src)
 print("test manifest written")
 PY
