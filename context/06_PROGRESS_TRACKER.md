@@ -53,7 +53,19 @@
   the pipeline exposes a lastOutcome StateFlow with plain-language
   results (including the App Check blocked message). Rebuilt APK
   (same version name): https://muse.ai/files/1343605095512769/3012619122429090/m7m3r9scqwqw9san39lgz20q/OrchestraOS-test.apk
-  (expires 2026-11-30 ~12:49 UTC); pushed remote cfbddb6. USER STEP for App Check: the debug
+  (expires 2026-11-30 ~12:49 UTC); pushed remote cfbddb6.
+  BACKEND SWITCHED 2026-11-28 (user decision): user picked the FREE
+  Gemini Developer API in the console (Agent Platform was paid/Blaze).
+  VertexAIRouter now uses GenerativeBackend.googleAI() +
+  gemini-3.8-flash (verified current on the Developer API; 3.5-flash
+  is silently rerouted to 3.6 there, 2.5-flash is existing-projects
+  only). Context file 02 carries the dated supersession. Verified
+  2026-11-28: Firebase has enforced App Check for AI Logic since
+  2026-11-02, so the debug token is a platform requirement for
+  sideloaded builds, not optional. Rebuilt APK:
+  https://muse.ai/files/1343605095512769/3700539860120318/lhesf2d59kqvey1lqsl27pf0/OrchestraOS-test.apk
+  (expires 2026-11-30 ~13:06 UTC); pushed remote d684656.
+  USER STEP for App Check: the debug
   token printed in logcat (tag DebugAppCheckProvider) must be added in
   Firebase console > App Check > Apps > debug tokens, and AI Logic must
   be enabled in the console, or routing fails closed by design.

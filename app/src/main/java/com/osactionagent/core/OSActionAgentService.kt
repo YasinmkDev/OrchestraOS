@@ -59,7 +59,14 @@ class OSActionAgentService : AccessibilityService() {
             notificationTimeout = 100
         }
         actionRouter = ActionRouter(this)
-        FirebaseBootstrap.ensureInitialized(applicationContext)
+        try {
+            FirebaseBootstrap.ensureInitialized(applicationContext)
+        } catch (e: Exception) {
+            // Firebase must never take the accessibility service down with
+            // it: perception keeps working and routing fails closed with a
+            // visible outcome message instead of a "malfunctioning" service.
+            Log.e(TAG, "[SECURITY] Firebase init failed; service continues, routing will fail closed", e)
+        }
         voicePipeline = VoiceAutomationPipeline(
             context = applicationContext,
             service = this,
@@ -115,7 +122,7 @@ class OSActionAgentService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        voicePipeline.destroy()
+        if (::voicePipeline.isInitialized) voicePipeline.destroy()
         serviceScope.cancel()
         if (instance === this) instance = null
         super.onDestroy()

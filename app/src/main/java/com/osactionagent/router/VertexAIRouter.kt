@@ -31,11 +31,19 @@ import kotlinx.coroutines.tasks.await
  * never receives, and must never be given, an unmasked UI tree.
  */
 class VertexAIRouter internal constructor(
-    private val cloudModel: GenerativeModel,
+    modelFactory: () -> GenerativeModel,
     private val appCheckTokenProvider: suspend () -> String?
 ) {
 
-    constructor() : this(defaultCloudModel(), defaultAppCheckTokenProvider())
+    /**
+     * Created lazily on first use, never at construction: the router is
+     * instantiated inside AccessibilityService.onServiceConnected, and a
+     * Firebase failure there must not crash the accessibility service
+     * (Android marks a crashing service "malfunctioning" and disables it).
+     */
+    private val cloudModel: GenerativeModel by lazy(modelFactory)
+
+    constructor() : this({ defaultCloudModel() }, defaultAppCheckTokenProvider())
 
     /**
      * Verifies App Check, sends intent + masked layout to the cloud model,

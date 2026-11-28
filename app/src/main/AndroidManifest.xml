@@ -25,6 +25,34 @@
             </intent-filter>
         </activity>
 
+        <!-- Firebase component discovery. In Gradle builds the manifest
+             merger copies this service + meta-data from the Firebase AAR
+             manifests; the manual raw-tools build has no merger, so the
+             registrar entries from firebase-common, firebase-ai,
+             firebase-appcheck and firebase-appcheck-debug are declared
+             here verbatim. Without them FirebaseApp initializes with zero
+             components and Firebase.ai()/App Check throw at runtime. -->
+        <service
+            android:name="com.google.firebase.components.ComponentDiscoveryService"
+            android:directBootAware="true"
+            android:exported="false">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.FirebaseCommonKtxRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.ai.FirebaseAIRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.appcheck.FirebaseAppCheckKtxRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.firebase.appcheck.debug.FirebaseAppCheckDebugRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+        </service>
+
         <service
             android:name=".core.OSActionAgentService"
             android:exported="true"
