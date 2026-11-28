@@ -6,3 +6,4 @@ local.properties
 .idea/
 app/google-services.json
 build/
+app/src/main/java/com/osactionagent/FirebaseConfig.kt

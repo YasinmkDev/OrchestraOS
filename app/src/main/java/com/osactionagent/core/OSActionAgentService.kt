@@ -59,6 +59,7 @@ class OSActionAgentService : AccessibilityService() {
             notificationTimeout = 100
         }
         actionRouter = ActionRouter(this)
+        FirebaseBootstrap.ensureInitialized(applicationContext)
         voicePipeline = VoiceAutomationPipeline(
             context = applicationContext,
             service = this,
